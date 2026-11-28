@@ -26,8 +26,9 @@ export type CategoriaLoja = {
     slug: string;
 };
 
-// o que o modal "adicionar loja" manda (imagens sao opcionais)
-export type NovaLoja = {
+// o que os modais "adicionar loja" e "editar loja" mandam.
+// imagem vazia nao vai: na edicao, quem nao escolheu arquivo novo mantem a imagem atual
+export type DadosLoja = {
     nome: string;
     categoriaId: number;
     foto: File | null;
@@ -41,7 +42,7 @@ export async function minhasLojas() {
 }
 
 // vai como formdata porque leva as imagens junto
-export async function criarLoja(dados: NovaLoja) {
+function formularioDaLoja(dados: DadosLoja) {
     const formulario = new FormData();
     formulario.append("nome", dados.nome);
     formulario.append("categoriaId", String(dados.categoriaId));
@@ -51,8 +52,22 @@ export async function criarLoja(dados: NovaLoja) {
         if (arquivo) formulario.append(campo, arquivo);
     }
 
-    const resposta = await api.post<Loja>("/loja", formulario);
+    return formulario;
+}
+
+export async function criarLoja(dados: DadosLoja) {
+    const resposta = await api.post<Loja>("/loja", formularioDaLoja(dados));
     return resposta.data;
+}
+
+export async function editarLoja(id: number, dados: DadosLoja) {
+    const resposta = await api.patch<Loja>(`/loja/${id}`, formularioDaLoja(dados));
+    return resposta.data;
+}
+
+// exclusao logica no back: a loja fecha e os produtos saem do catalogo
+export async function excluirLoja(id: number) {
+    await api.delete(`/loja/${id}`);
 }
 
 // categorias que uma loja pode ter: so as principais e ativas (sem subcategorias)
