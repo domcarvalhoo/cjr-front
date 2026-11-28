@@ -7,12 +7,20 @@ type ModalProps = {
   titulo: string;
   aoFechar: () => void;
   children: React.ReactNode;
+  // "compacto" sobe o titulo 12px, como no editar loja do figma
+  espacoTopo?: "padrao" | "compacto";
+};
+
+// distancia do topo do cartao ate o titulo (no celular e sempre a mesma)
+const classeEspacoTopo = {
+  padrao: "sm:pt-[50px]",
+  compacto: "sm:pt-[38px]",
 };
 
 // implementacao do modal base, igual ao cartao dos modais do figma:
 // 1020px de largura, cantos de 29px, fundo #ededed, x no canto e titulo centralizado.
 // fecha no x, no esc ou clicando fora. para abrir, o pai renderiza o modal; para fechar, deixa de renderizar
-export default function Modal({ titulo, aoFechar, children }: ModalProps) {
+export default function Modal({ titulo, aoFechar, children, espacoTopo = "padrao" }: ModalProps) {
   const idTitulo = useId();
 
   // esc fecha e a pagina de tras nao rola enquanto o modal esta aberto
@@ -43,7 +51,7 @@ export default function Modal({ titulo, aoFechar, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
-        className="relative max-h-[calc(100vh-2rem)] w-full max-w-[1020px] overflow-y-auto rounded-[29px] bg-cinza-claro px-5 pb-10 pt-14 sm:px-[97px] sm:pb-[55px] sm:pt-[50px]"
+        className={`relative max-h-[calc(100vh-2rem)] w-full max-w-[1020px] overflow-y-auto rounded-[29px] bg-cinza-claro px-5 pb-10 pt-14 sm:px-[97px] sm:pb-[55px] ${classeEspacoTopo[espacoTopo]}`}
       >
         <button
           type="button"
