@@ -36,6 +36,7 @@ export async function produtosDaPessoa(usuarioId: number): Promise<ProdutoCard[]
                 lojaNome: loja.nome,
                 lojaLogoUrl: urlDeImagem(loja.logoUrl ?? loja.fotoUrl),
                 categoriaSlug: loja.categoria?.slug ?? "",
+                categoriaNome: loja.categoria?.nome ?? "",
                 criadoEm: produto.criadoEm,
             })),
         )
