@@ -112,3 +112,36 @@ export function filtrarLojas(lojas: Loja[], filtros: FiltrosLoja) {
         return true;
     });
 }
+
+// ---------- tela da loja (GET /loja/:id) ----------
+
+export type AvaliacaoDaLoja = {
+    id: number;
+    nota: number;
+    comentario: string | null;
+    criadoEm: string;
+    usuario: { id: number; nome: string; fotoUrl: string | null };
+};
+
+export type ProdutoDaLoja = {
+    id: number;
+    titulo: string;
+    slug: string;
+    // decimal chega como texto
+    preco: string | number;
+    estoque: number;
+    criadoEm: string;
+    imagens: { url: string }[];
+    avaliacoes: { nota: number }[];
+};
+
+export type LojaDetalhe = Loja & {
+    membros: { usuario: { id: number; nome: string } }[];
+    produtos: ProdutoDaLoja[];
+    avaliacoes: AvaliacaoDaLoja[];
+};
+
+export async function buscarLoja(id: number) {
+    const resposta = await api.get<LojaDetalhe>(`/loja/${id}`);
+    return resposta.data;
+}
