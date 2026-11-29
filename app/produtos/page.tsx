@@ -116,7 +116,7 @@ function CartaoProduto({ produto }: { produto: ProdutoCard }) {
 
   return (
     <Link
-      href={`/produto/${produto.id}`}
+      href={`/produtos/${produto.id}`}
       draggable={false}
       className="bg-white min-w-[245px] w-[245px] h-[300px] shrink-0 rounded-[28px] shadow-sm relative overflow-hidden flex flex-col items-center justify-between p-5 cursor-pointer text-left transition-transform hover:scale-[1.02] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#6338F6]"
     >

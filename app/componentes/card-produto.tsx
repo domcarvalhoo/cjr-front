@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 
 import { formatarPreco, type ProdutoCard } from "@/lib/produtos";
@@ -5,7 +6,10 @@ import { formatarPreco, type ProdutoCard } from "@/lib/produtos";
 // implementação do card de produto
 export default function CardProduto({ produto }: { produto: ProdutoCard }) {
   return (
-    <article className="flex flex-col rounded-2xl bg-white p-3 pb-4">
+    <Link
+      href={`/produtos/${produto.id}`}
+      className="flex flex-col rounded-2xl bg-white p-3 pb-4 transition-transform hover:scale-[1.02] hover:shadow-md"
+    >
       {/* foto e logo da loja */}
       <div className="relative flex h-40 items-center justify-center">
         {produto.imagemUrl ? (
@@ -44,6 +48,6 @@ export default function CardProduto({ produto }: { produto: ProdutoCard }) {
       >
         {produto.disponivel ? "Disponível" : "Indisponível"}
       </p>
-    </article>
+    </Link>
   );
 }
