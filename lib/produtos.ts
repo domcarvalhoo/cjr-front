@@ -41,6 +41,8 @@ type ProdutoDaApi = {
     preco: string | number;
     estoque: number;
     status: string;
+    descricao?: string | null;
+    avaliacoes?: { nota: number }[];
     criadoEm: string;
     categoria: { nome: string; slug: string };
     loja: {
@@ -80,6 +82,57 @@ export async function buscarProdutos() {
         // só produto ativo aparece
         .filter((produto) => produto.status === "ATIVO")
         .map(paraCard);
+}
+export type ProdutoDetalhe = {
+    id: number;
+    lojaId?: number;
+    titulo: string;
+    descricao: string | null;
+    preco: number;
+    estoque: number;
+    imagens: string[];
+    lojaNome: string;
+    lojaLogoUrl: string | null;
+    categoriaNome: string;
+    categoriaSlug: string;
+    totalAvaliacoes: number;
+    mediaAvaliacoes: number;
+};
+
+export async function buscarProdutoPorId(id: number): Promise<ProdutoDetalhe | null> {
+    const resposta = await api.get<ProdutoDaApi>(`/produto/${id}`);
+    const produto = resposta.data;
+
+    if (produto.status !== "ATIVO") return null;
+
+    const imagens = [...(produto.imagens ?? [])]
+        .sort((a, b) => a.ordem - b.ordem)
+        .map((imagem) => resolverUrlImagem(imagem.url))
+        .filter((url): url is string => url !== null);
+
+    const notas = (produto.avaliacoes ?? []).map((avaliacao) => avaliacao.nota);
+    const soma = notas.reduce((total, nota) => total + nota, 0);
+
+    return {
+        id: produto.id,
+        lojaId: produto.lojaId ?? produto.loja.id,
+        titulo: produto.titulo,
+        descricao: produto.descricao ?? null,
+        preco: Number(produto.preco),
+        estoque: produto.estoque,
+        imagens,
+        lojaNome: produto.loja.nome,
+        lojaLogoUrl: resolverUrlImagem(produto.loja.logoUrl ?? produto.loja.fotoUrl ?? null),
+        categoriaNome: produto.categoria.nome,
+        categoriaSlug: produto.categoria.slug,
+        totalAvaliacoes: notas.length,
+        mediaAvaliacoes: notas.length > 0 ? soma / notas.length : 0,
+    };
+}
+
+export async function buscarProdutosDaLoja(lojaId: number, ignorarId: number) {
+    const produtos = await buscarProdutos();
+    return produtos.filter((produto) => produto.lojaId === lojaId && produto.id !== ignorarId);
 }
 
 // busca os produtos pertencentes às lojas do usuário logado (para o perfil)
