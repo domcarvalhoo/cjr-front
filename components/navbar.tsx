@@ -1,6 +1,7 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { ShoppingBag, Store, User, LogOut } from 'lucide-react';
 import { api } from '@/lib/api';
 
@@ -11,39 +12,57 @@ interface NavbarProps {
 export default function Navbar({ isLoggedIn }: NavbarProps) {
     const router = useRouter();
 
+    const pathname = usePathname();
+
+    const rotasEscondidas = ['/inicial', '/cadastro'];
+
+    if (rotasEscondidas.includes(pathname)) {
+      return null; 
+    }
+
     async function handleLogout() {
         try {
-        await api.post('/auth/logout'); 
-        
-        router.refresh(); 
-        router.push('/inicial');
+          await api.post('/auth/logout'); 
+          
+          router.refresh(); 
+          router.push('/inicial');
         } catch (error) {
-        console.error('Erro ao fazer logout', error);
+          console.error('Erro ao fazer logout', error);
         }
     }
   return (
     <nav className="w-full h-20 bg-black flex items-center justify-between px-8">
       <div className="flex items-center">
-        <Link href="/">
-          <span className="text-3xl font-black text-white tracking-tighter">
-            STOCK.I<span className="text-lime-400">O</span>
-          </span>
+        <Link href="/painel">
+          <Image src="/logo-stockio-clara.png" alt="STOCK.IO" width={421} height={127} priority className="h-10 w-auto" />
         </Link>
       </div>
 
       <div className="flex items-center gap-8">
-        <button className="text-white hover:text-[#c4f000] transition-colors duration-200 cursor-pointer">
+        <Link
+          href="/produtos"
+          aria-label="Produtos"
+          className={`transition-colors duration-200 cursor-pointer ${
+            pathname === '/produtos' ? 'text-[#c4f000]' : 'text-white hover:text-[#c4f000]'
+          }`}
+        >
           <ShoppingBag strokeWidth={2.5} className="w-6 h-6" />
-        </button>
-        <button className="text-white hover:text-[#c4f000] transition-colors duration-200 cursor-pointer">
+        </Link>
+        <Link
+          href="/lojas"
+          aria-label="Lojas"
+          className={`transition-colors duration-200 cursor-pointer ${
+            pathname.startsWith('/lojas') ? 'text-[#c4f000]' : 'text-white hover:text-[#c4f000]'
+          }`}
+        >
           <Store strokeWidth={2.5} className="w-6 h-6" />
-        </button>
+        </Link>
 
         {isLoggedIn ? (
           <>
-            <button className="text-white hover:text-[#c4f000] transition-colors duration-200 cursor-pointer">
+            <Link href="/perfil" aria-label="Meu perfil" className="text-white hover:text-[#c4f000] transition-colors duration-200 cursor-pointer">
               <User strokeWidth={2.5} className="w-6 h-6" />
-            </button>
+            </Link>
             <button 
               onClick={handleLogout} 
               className="text-white hover:text-red-600 transition-colors duration-200 cursor-pointer"
