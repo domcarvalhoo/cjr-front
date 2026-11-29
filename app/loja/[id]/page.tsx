@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 import TelaLoja from "@/components/tela-loja";
@@ -8,24 +8,28 @@ import { api } from "@/lib/api";
 import { mensagemDeErro } from "@/lib/erro";
 import { buscarLoja, type LojaDetalhe } from "@/lib/lojas";
 
-// tela da loja: /loja/1
 export default function PaginaLoja() {
-    // o id da url chega como texto: converte para numero
     const id = Number(useParams<{ id: string }>().id);
     const [loja, setLoja] = useState<LojaDetalhe | null>(null);
     const [usuarioLogadoId, setUsuarioLogadoId] = useState<number | null>(null);
     const [erro, setErro] = useState("");
 
-    useEffect(() => {
+    const carregarLoja = useCallback(() => {
         buscarLoja(id)
             .then(setLoja)
             .catch((e) => setErro(mensagemDeErro(e, "Loja não encontrada.")));
-
-        // sem login da erro e segue como visitante
-        api.get<{ id: number }>("/auth/me")
-            .then((resposta) => setUsuarioLogadoId(resposta.data.id))
-            .catch(() => setUsuarioLogadoId(null));
     }, [id]);
+
+    useEffect(() => {
+        carregarLoja();
+
+        api.get<{ id?: number }>("/auth/me")
+            .then((resposta) => {
+                const idUsuario = resposta.data?.id;
+                setUsuarioLogadoId(typeof idUsuario === "number" ? idUsuario : null);
+            })
+            .catch(() => setUsuarioLogadoId(null));
+    }, [carregarLoja]);
 
     if (erro) {
         return (
@@ -41,5 +45,13 @@ export default function PaginaLoja() {
 
     const dono = loja.membros[0]?.usuario ?? null;
 
-    return <TelaLoja key={loja.id} loja={loja} ehDono={!!dono && dono.id === usuarioLogadoId} />;
+    return (
+        <TelaLoja
+            key={loja.id}
+            loja={loja}
+            ehDono={!!dono && dono.id === usuarioLogadoId}
+            usuarioLogadoId={usuarioLogadoId}
+            aoAvaliar={carregarLoja}
+        />
+    );
 }
