@@ -163,3 +163,151 @@ export function formatarPreco(valor: number) {
     const numero = valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return `R$${numero}`;
 }
+
+export type CategoriaProduto = {
+    id: number;
+    nome: string;
+};
+
+export type NovoProduto = {
+    lojaId: number;
+    categoriaId: number;
+    titulo: string;
+    descricao?: string;
+    preco: number;
+    estoque: number;
+};
+
+export type EdicaoProduto = {
+    categoriaId: number;
+    titulo: string;
+    descricao: string;
+    preco: number;
+    estoque: number;
+};
+
+function gerarSlugProduto(titulo: string) {
+    const base = titulo
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 50);
+
+    const final = Math.random().toString(36).slice(2, 6);
+    return `${base || "produto"}-${final}`;
+}
+
+export function converterPreco(texto: string): number {
+    let limpo = texto.replace(/[^\d,.]/g, "");
+    if (limpo.includes(",")) {
+        limpo = limpo.replace(/\./g, "").replace(",", ".");
+    }
+    const numero = Number(limpo);
+    if (limpo === "" || !Number.isFinite(numero)) return NaN;
+    return Math.round(numero * 100) / 100;
+}
+
+export function validarCamposProduto(campos: {
+    nome: string;
+    categoriaId: string;
+    preco: string;
+    quantidade: number;
+}) {
+    if (!campos.nome.trim()) return "Informe o nome do produto.";
+    if (!campos.categoriaId) return "Escolha uma subcategoria.";
+
+    const preco = converterPreco(campos.preco);
+    if (Number.isNaN(preco) || preco <= 0) {
+        return "Informe um preço válido, por exemplo 4,70.";
+    }
+
+    if (!Number.isInteger(campos.quantidade) || campos.quantidade < 0) {
+        return "A quantidade não pode ser negativa.";
+    }
+
+    return "";
+}
+
+
+export async function subcategoriasDaLoja(categoriaLojaId?: number): Promise<CategoriaProduto[]> {
+    const resposta = await api.get<
+        { id: number; nome: string; paiId: number | null; ativa: boolean }[]
+    >("/categoria");
+
+    const ativas = resposta.data.filter((categoria) => categoria.ativa);
+
+    const subcategorias = ativas.filter(
+        (categoria) =>
+            categoria.paiId !== null &&
+            (categoriaLojaId === undefined || categoria.paiId === categoriaLojaId),
+    );
+
+    if (subcategorias.length === 0 && categoriaLojaId !== undefined) {
+        return ativas
+            .filter((categoria) => categoria.id === categoriaLojaId)
+            .map(({ id, nome }) => ({ id, nome }));
+    }
+
+    return subcategorias.map(({ id, nome }) => ({ id, nome }));
+}
+
+export async function criarProduto(dados: NovoProduto) {
+    const resposta = await api.post<{ id: number }>("/produto", {
+        ...dados,
+        slug: gerarSlugProduto(dados.titulo),
+        status: "ATIVO",
+    });
+    return resposta.data;
+}
+
+export async function atualizarProduto(id: number, dados: EdicaoProduto) {
+    const resposta = await api.patch(`/produto/${id}`, dados);
+    return resposta.data;
+}
+
+export async function excluirProduto(id: number) {
+    await api.delete(`/produto/${id}`);
+}
+
+export async function enviarImagemProduto(produtoId: number, arquivo: File, ordem: number) {
+    const formulario = new FormData();
+    formulario.append("imagem", arquivo);
+    formulario.append("ordem", String(ordem));
+
+    const resposta = await api.post(`/produto/${produtoId}/imagem`, formulario);
+    return resposta.data;
+}
+
+export async function excluirImagemProduto(imagemId: number) {
+    await api.delete(`/produto/imagem/${imagemId}`);
+}
+
+type ProdutoBrutoEdicao = {
+    id: number;
+    titulo: string;
+    descricao: string | null;
+    preco: string | number;
+    estoque: number;
+    categoria: { id: number; nome: string };
+    loja: { categoriaId: number | null };
+    imagens: { id: number; url: string; ordem: number }[];
+};
+
+export async function buscarProdutoParaEdicao(id: number) {
+    const resposta = await api.get<ProdutoBrutoEdicao>(`/produto/${id}`);
+    const produto = resposta.data;
+
+    return {
+        id: produto.id,
+        titulo: produto.titulo,
+        descricao: produto.descricao ?? "",
+        preco: Number(produto.preco),
+        estoque: produto.estoque,
+        categoriaId: produto.categoria.id,
+        categoriaNome: produto.categoria.nome,
+        categoriaLojaId: produto.loja.categoriaId ?? undefined,
+        imagens: [...produto.imagens].sort((a, b) => a.ordem - b.ordem),
+    };
+}
