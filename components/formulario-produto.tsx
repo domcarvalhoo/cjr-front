@@ -1,16 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ChevronDown, Minus, Plus, X } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
 
 import { resolverUrlImagem, type CategoriaProduto } from "@/lib/produtos";
 
 export type SlotImagem = {
   id?: number;
-  url?: string; 
-  arquivo?: File; 
-  preview?: string; 
+  url?: string;
+  arquivo?: File;
+  preview?: string;
   removida?: boolean;
 };
 
@@ -38,7 +38,7 @@ const TIPOS_ACEITOS = ["image/png", "image/jpeg", "image/webp"];
 const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5MB
 
 const estiloCampo =
-  "w-full h-11 rounded-full bg-white px-5 text-base text-zinc-800 placeholder-zinc-400 outline-none focus:ring-2 focus:ring-[#6338F6]/40";
+  "w-full h-11 rounded-full bg-white px-5 font-sans text-base text-zinc-800 placeholder-zinc-400 outline-none focus:ring-2 focus:ring-[#6338F6]/40";
 
 type SlotFotoProps = {
   slot: SlotImagem;
@@ -126,6 +126,20 @@ export default function CamposProdutoModal({
   acaoExtra,
   desabilitado,
 }: CamposProdutoModalProps) {
+  const [dropdownAberto, setDropdownAberto] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function fecharAoClicarFora(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownAberto(false);
+      }
+    }
+
+    document.addEventListener("mousedown", fecharAoClicarFora);
+    return () => document.removeEventListener("mousedown", fecharAoClicarFora);
+  }, []);
+
   function mudar(parcial: Partial<CamposProduto>) {
     aoMudarCampos({ ...campos, ...parcial });
   }
@@ -167,8 +181,12 @@ export default function CamposProdutoModal({
     aoMudarSlots(novos);
   }
 
+  const categoriaSelecionada = categorias.find(
+    (categoria) => String(categoria.id) === campos.categoriaId,
+  );
+
   return (
-    <fieldset disabled={desabilitado} className="flex flex-col gap-3 border-0">
+    <fieldset disabled={desabilitado} className="flex flex-col gap-3 border-0 font-sans">
       <SlotFoto
         grande
         slot={slots[0]}
@@ -196,29 +214,68 @@ export default function CamposProdutoModal({
         className={estiloCampo}
       />
 
-      <div className="relative">
-        <select
-          value={campos.categoriaId}
-          onChange={(e) => mudar({ categoriaId: e.target.value })}
-          className={`${estiloCampo} cursor-pointer appearance-none pr-12 ${
-            campos.categoriaId ? "text-zinc-800" : "text-zinc-400"
-          }`}
+      <div ref={dropdownRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setDropdownAberto((anterior) => !anterior)}
+          aria-expanded={dropdownAberto}
+          aria-haspopup="listbox"
+          className={`${estiloCampo} flex cursor-pointer items-center justify-between pr-5 text-left ${
+            dropdownAberto ? "ring-2 ring-[#6338F6]" : ""
+          } ${categoriaSelecionada ? "text-zinc-800" : "text-zinc-400"}`}
         >
-          <option value="">Subcategoria</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.id} value={categoria.id}>
-              {categoria.nome}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-700" />
+          <span className="truncate">
+            {categoriaSelecionada ? categoriaSelecionada.nome : "Categoria"}
+          </span>
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-zinc-700 transition-transform ${
+              dropdownAberto ? "rotate-180 text-[#6338F6]" : ""
+            }`}
+          />
+        </button>
+
+        {dropdownAberto && (
+          <ul
+            role="listbox"
+            className="absolute left-0 right-0 z-30 mt-2 max-h-56 overflow-y-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 font-sans shadow-xl"
+          >
+            {categorias.length === 0 ? (
+              <li className="px-4 py-2.5 text-sm text-zinc-400">
+                Nenhuma categoria disponível
+              </li>
+            ) : (
+              categorias.map((categoria) => {
+                const selecionada = String(categoria.id) === campos.categoriaId;
+                return (
+                  <li key={categoria.id} role="option" aria-selected={selecionada}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        mudar({ categoriaId: String(categoria.id) });
+                        setDropdownAberto(false);
+                      }}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-2.5 text-left text-base transition-colors ${
+                        selecionada
+                          ? "bg-[#6338F6]/12 font-medium text-[#6338F6]"
+                          : "text-zinc-800 hover:bg-[#6338F6]/8 hover:text-[#6338F6]"
+                      }`}
+                    >
+                      <span>{categoria.nome}</span>
+                      {selecionada && <Check className="h-4 w-4 text-[#6338F6]" />}
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        )}
       </div>
 
       <textarea
         value={campos.descricao}
         onChange={(e) => mudar({ descricao: e.target.value })}
         placeholder="Descrição do produto"
-        className="h-[80px] w-full resize-none rounded-[20px] bg-white px-5 py-3 text-base text-zinc-800 placeholder-zinc-400 outline-none focus:ring-2 focus:ring-[#6338F6]/40"
+        className="h-[80px] w-full resize-none rounded-[20px] bg-white px-5 py-3 font-sans text-base text-zinc-800 placeholder-zinc-400 outline-none focus:ring-2 focus:ring-[#6338F6]/40"
       />
 
       <input

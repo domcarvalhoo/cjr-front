@@ -9,6 +9,7 @@ import CardProduto from "@/app/componentes/card-produto";
 import Paginacao from "@/app/componentes/paginacao";
 import type { AvaliacaoDaLoja, LojaDetalhe, ProdutoDaLoja } from "@/lib/lojas";
 import type { ProdutoCard } from "@/lib/produtos";
+import ModalAdicionarProduto from "./modal-adicionar-produto";
 import ModalCriarAvaliacao from "./modal-criar-avaliacao";
 import ModalEditarLoja from "./modal-editar-loja";
 
@@ -148,6 +149,7 @@ export default function TelaLoja({ loja, ehDono, usuarioLogadoId = null, aoAvali
     const [todasAvaliacoes, setTodasAvaliacoes] = useState(false);
     const [modalAvaliacaoAberto, setModalAvaliacaoAberto] = useState(false);
     const [editando, setEditando] = useState(false);
+    const [adicionandoProduto, setAdicionandoProduto] = useState(false);
     const secaoTodos = useRef<HTMLElement>(null);
 
     const estaLogado = typeof usuarioLogadoId === "number";
@@ -224,7 +226,13 @@ export default function TelaLoja({ loja, ehDono, usuarioLogadoId = null, aoAvali
                         >
                             <Pencil className="h-5 w-5" />
                         </button>
-                        <button type="button" aria-label="Adicionar produto" title="Adicionar produto" className={estiloBotaoDono}>
+                        <button
+                            type="button"
+                            onClick={() => setAdicionandoProduto(true)}
+                            aria-label="Adicionar produto"
+                            title="Adicionar produto"
+                            className={estiloBotaoDono}
+                        >
                             <Plus className="h-7 w-7" strokeWidth={2.5} />
                         </button>
                     </div>
@@ -355,6 +363,16 @@ export default function TelaLoja({ loja, ehDono, usuarioLogadoId = null, aoAvali
                     aoFechar={() => setEditando(false)}
                     aoSalvar={() => aoAvaliar?.()}
                     aoExcluir={() => router.push("/perfil")}
+                />
+            )}
+
+            {ehDono && (
+                <ModalAdicionarProduto
+                    aberto={adicionandoProduto}
+                    lojaId={loja.id}
+                    categoriaLojaId={loja.categoria?.id}
+                    onClose={() => setAdicionandoProduto(false)}
+                    onSuccess={() => aoAvaliar?.()}
                 />
             )}
         </div>
