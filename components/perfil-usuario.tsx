@@ -285,7 +285,7 @@ export default function PerfilUsuario({ usuario: usuarioInicial, ehDono }: Perfi
                                     return (
                                         <Link
                                             key={produto.id}
-                                            href={`/produto/${produto.id}`}
+                                            href={`/produtos/${produto.id}`}
                                             draggable={false}
                                             className="bg-white min-w-[250px] w-[250px] h-[300px] shrink-0 rounded-3xl shadow-sm relative overflow-hidden flex flex-col items-center justify-between p-5 cursor-pointer text-left transition-transform hover:scale-[1.02] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-purple-400"
                                         >

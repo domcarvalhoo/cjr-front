@@ -1,35 +1,47 @@
-import { ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import { ShoppingBag, Store } from "lucide-react";
 
-import { formatarPreco, type ProdutoCard } from "@/lib/produtos";
+import { formatarPreco, resolverUrlImagem, type ProdutoCard } from "@/lib/produtos";
 
 // implementação do card de produto
 export default function CardProduto({ produto }: { produto: ProdutoCard }) {
+  const fotoProduto = resolverUrlImagem(produto.imagemUrl);
+  const logoLoja = resolverUrlImagem(produto.lojaLogoUrl);
+
   return (
-    <article className="flex flex-col rounded-2xl bg-white p-3 pb-4">
-      {/* foto e logo da loja */}
+    <Link
+      href={`/produtos/${produto.id}`}
+      className="flex flex-col rounded-2xl bg-white p-3 pb-4 shadow-sm transition-transform hover:scale-[1.02] hover:shadow-md"
+    >
+      {/* foto do produto e logo da loja no canto */}
       <div className="relative flex h-40 items-center justify-center">
-        {produto.imagemUrl ? (
-          // foto vem de link externo, por isso <img>
+        {fotoProduto ? (
+          // foto vem do back ou link externo, por isso <img>
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={produto.imagemUrl}
+            src={fotoProduto}
             alt={produto.titulo}
             className="h-full w-full object-contain"
           />
         ) : (
-          // sem foto
           <ShoppingBag className="h-12 w-12 text-cinza/60" strokeWidth={1.5} aria-hidden />
         )}
 
-        {produto.lojaLogoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={produto.lojaLogoUrl}
-            alt={`Loja ${produto.lojaNome}`}
-            title={produto.lojaNome}
-            className="absolute right-0 top-0 h-11 w-11 rounded-full bg-white object-contain p-1"
-          />
-        )}
+        <div
+          title={produto.lojaNome}
+          className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#FAF6F5] shadow-sm"
+        >
+          {logoLoja ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoLoja}
+              alt={`Loja ${produto.lojaNome}`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <Store className="h-5 w-5 text-roxo/60" />
+          )}
+        </div>
       </div>
 
       {/* nome, preço e disponibilidade */}
@@ -44,6 +56,6 @@ export default function CardProduto({ produto }: { produto: ProdutoCard }) {
       >
         {produto.disponivel ? "Disponível" : "Indisponível"}
       </p>
-    </article>
+    </Link>
   );
 }

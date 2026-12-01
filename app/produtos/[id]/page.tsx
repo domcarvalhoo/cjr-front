@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 import CartaoProduto from "@/components/cartao-produto";
+import ModalEditarProduto from "@/components/modal-editar-produto";
 import ProdutoGaleria from "@/components/produto-galeria";
 import ProdutoInformacoes from "@/components/produto-informacoes";
+import { minhasLojas } from "@/lib/lojas";
 import {
   buscarProdutoPorId,
   buscarProdutosDaLoja,
@@ -23,6 +25,8 @@ export default function PaginaProduto() {
   const [outrosProdutos, setOutrosProdutos] = useState<ProdutoCard[] | null>(
     null
   );
+  const [ehDono, setEhDono] = useState(false);
+  const [editando, setEditando] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -51,10 +55,17 @@ export default function PaginaProduto() {
 
       if (dados.lojaId === undefined) {
         setOutrosProdutos([]);
+        setEhDono(false);
       } else {
         buscarProdutosDaLoja(dados.lojaId, dados.id)
           .then(setOutrosProdutos)
           .catch(() => setOutrosProdutos([]));
+
+        minhasLojas()
+          .then((lojas) =>
+            setEhDono(lojas.some((loja) => loja.id === dados.lojaId))
+          )
+          .catch(() => setEhDono(false));
       }
     } catch (e) {
       setProduto(null);
@@ -107,7 +118,11 @@ export default function PaginaProduto() {
                 lojaNome={produto.lojaNome}
                 lojaLogoUrl={produto.lojaLogoUrl}
               />
-              <ProdutoInformacoes produto={produto} />
+              <ProdutoInformacoes
+                produto={produto}
+                ehDono={ehDono}
+                aoEditar={() => setEditando(true)}
+              />
             </section>
 
             {outrosProdutos !== null && (
@@ -132,6 +147,20 @@ export default function PaginaProduto() {
           </>
         )}
       </div>
+
+      {ehDono && produto && (
+        <ModalEditarProduto
+          aberto={editando}
+          produto={{ id: produto.id }}
+          onClose={() => setEditando(false)}
+          onSuccess={carregar}
+          onDelete={() =>
+            router.push(
+              produto.lojaId ? `/loja/${produto.lojaId}` : "/produtos"
+            )
+          }
+        />
+      )}
     </main>
   );
 }

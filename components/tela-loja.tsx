@@ -2,12 +2,16 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Star, Store } from "lucide-react";
 
 import CardProduto from "@/app/componentes/card-produto";
 import Paginacao from "@/app/componentes/paginacao";
 import type { AvaliacaoDaLoja, LojaDetalhe, ProdutoDaLoja } from "@/lib/lojas";
 import type { ProdutoCard } from "@/lib/produtos";
+import ModalAdicionarProduto from "./modal-adicionar-produto";
+import ModalCriarAvaliacao from "./modal-criar-avaliacao";
+import ModalEditarLoja from "./modal-editar-loja";
 
 // implementacao da tela "Loja" do figma: banner, reviews e produtos
 
@@ -135,13 +139,20 @@ function CardAvaliacao({ avaliacao }: { avaliacao: AvaliacaoDaLoja }) {
 type TelaLojaProps = {
     loja: LojaDetalhe;
     ehDono: boolean;
+    usuarioLogadoId?: number | null;
+    aoAvaliar?: () => void;
 };
 
-export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
+export default function TelaLoja({ loja, ehDono, usuarioLogadoId = null, aoAvaliar }: TelaLojaProps) {
+    const router = useRouter();
     const [pagina, setPagina] = useState(1);
     const [todasAvaliacoes, setTodasAvaliacoes] = useState(false);
+    const [modalAvaliacaoAberto, setModalAvaliacaoAberto] = useState(false);
+    const [editando, setEditando] = useState(false);
+    const [adicionandoProduto, setAdicionandoProduto] = useState(false);
     const secaoTodos = useRef<HTMLElement>(null);
 
+    const estaLogado = typeof usuarioLogadoId === "number";
     const dono = loja.membros[0]?.usuario ?? null;
     const banner = urlDeImagem(loja.bannerUrl ?? loja.fotoUrl);
     const mediaLoja = media(loja.avaliacoes.map((avaliacao) => avaliacao.nota));
@@ -158,7 +169,19 @@ export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
     const paginaAtual = todos.slice((pagina - 1) * PRODUTOS_POR_PAGINA, pagina * PRODUTOS_POR_PAGINA);
 
     const estiloBotaoDono =
-        "flex h-11 w-11 items-center justify-center rounded-full bg-roxo text-white shadow-md transition hover:-translate-y-0.5 hover:brightness-110";
+        "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-roxo text-white shadow-md transition hover:-translate-y-0.5 hover:brightness-110";
+
+    const botaoAdicionarReview = estaLogado && !ehDono && (
+        <div className="mt-6 flex justify-center">
+            <button
+                type="button"
+                onClick={() => setModalAvaliacaoAberto(true)}
+                className="w-full max-w-[620px] rounded-full bg-roxo py-3 text-xl font-medium text-white transition-opacity hover:opacity-90 cursor-pointer"
+            >
+                Adicionar Review
+            </button>
+        </div>
+    );
 
     return (
         <div className="min-h-screen bg-black">
@@ -194,10 +217,22 @@ export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
 
                 {ehDono && (
                     <div className="absolute right-6 top-6 flex flex-col gap-3 md:right-[8%]">
-                        <button type="button" aria-label="Editar loja" title="Editar loja" className={estiloBotaoDono}>
+                        <button
+                            type="button"
+                            onClick={() => setEditando(true)}
+                            aria-label="Editar loja"
+                            title="Editar loja"
+                            className={estiloBotaoDono}
+                        >
                             <Pencil className="h-5 w-5" />
                         </button>
-                        <button type="button" aria-label="Adicionar produto" title="Adicionar produto" className={estiloBotaoDono}>
+                        <button
+                            type="button"
+                            onClick={() => setAdicionandoProduto(true)}
+                            aria-label="Adicionar produto"
+                            title="Adicionar produto"
+                            className={estiloBotaoDono}
+                        >
                             <Plus className="h-7 w-7" strokeWidth={2.5} />
                         </button>
                     </div>
@@ -208,7 +243,10 @@ export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
             <section className="mx-auto max-w-[1210px] px-6 pb-16 pt-10 text-center">
                 <h2 className="text-[clamp(1.75rem,3.2vw,2.9rem)] text-white">Reviews e Comentários</h2>
                 {loja.avaliacoes.length === 0 ? (
-                    <p className="mt-6 text-xl font-light text-cinza">Essa loja ainda não recebeu avaliações.</p>
+                    <>
+                        <p className="mt-6 text-xl font-light text-cinza">Essa loja ainda não recebeu avaliações.</p>
+                        {botaoAdicionarReview}
+                    </>
                 ) : (
                     <>
                         <p className="mt-2 text-[clamp(2.5rem,4.4vw,4rem)] text-white">
@@ -217,6 +255,8 @@ export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
                         <div className="mt-2 flex justify-center">
                             <Estrelas nota={mediaLoja} tamanho="h-12 w-12" />
                         </div>
+
+                        {botaoAdicionarReview}
 
                         <div className="mt-4 flex justify-end">
                             {loja.avaliacoes.length > 1 && (
@@ -304,6 +344,37 @@ export default function TelaLoja({ loja, ehDono }: TelaLojaProps) {
                     )}
                 </section>
             </div>
+
+            {estaLogado && (
+                <ModalCriarAvaliacao
+                    aberto={modalAvaliacaoAberto}
+                    tipo="loja"
+                    alvoId={loja.id}
+                    nomeAlvo={loja.nome}
+                    usuarioId={usuarioLogadoId}
+                    onClose={() => setModalAvaliacaoAberto(false)}
+                    onSuccess={() => aoAvaliar?.()}
+                />
+            )}
+
+            {ehDono && editando && (
+                <ModalEditarLoja
+                    loja={loja}
+                    aoFechar={() => setEditando(false)}
+                    aoSalvar={() => aoAvaliar?.()}
+                    aoExcluir={() => router.push("/perfil")}
+                />
+            )}
+
+            {ehDono && (
+                <ModalAdicionarProduto
+                    aberto={adicionandoProduto}
+                    lojaId={loja.id}
+                    categoriaLojaId={loja.categoria?.id}
+                    onClose={() => setAdicionandoProduto(false)}
+                    onSuccess={() => aoAvaliar?.()}
+                />
+            )}
         </div>
     );
 }
